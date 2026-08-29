@@ -1,0 +1,30 @@
+services:
+  ui:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        # nginx proxies /api to the `api` service, so the bundle stays origin-relative.
+        VITE_API_URL: /api/v1
+    image: user-management-ui:local
+    ports:
+      - '8080:8080'
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  # The .NET API from ../UserManagement/UserManagement. Adjust the context if the
+  # backend lives elsewhere, or replace this with an `image:` you already publish.
+  api:
+    build:
+      context: ../UserManagement/UserManagement
+      dockerfile: docker/Dockerfile
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ASPNETCORE_ENVIRONMENT: Development
+      # Supply the signing key and connection string from your own secret store.
+      Jwt__Key: ${JWT_KEY:?set JWT_KEY in a .env file or your shell}
+      ConnectionStrings__DefaultConnection: ${CONNECTION_STRING:?set CONNECTION_STRING}
+    expose:
+      - '8080'
+    restart: unless-stopped
